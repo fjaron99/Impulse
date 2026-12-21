@@ -3,209 +3,398 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>PulseChat</title>
+  <title>PulseChat — Random Topic Video & Text Hangout</title>
+  <meta name="description" content="Meet new friends for gaming, music, and study hangouts with instant random video and text chat.">
   <script src="https://unpkg.com/peerjs@1.3.2/dist/peerjs.min.js"></script>
   <script src="https://unpkg.com/mqtt@4.2.0/dist/mqtt.min.js"></script>
   <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: #0b0e14;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: #0b0e14;
       color: #fff;
-      font-family: Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
     }
-    .container {
-      max-width: 800px;
-      margin: 40px auto;
-      padding: 20px;
-      background-color: #1a1d23;
-      border: 1px solid #38bdf8;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
-    }
-    .video-container {
+    header {
+      background: #131822;
+      border-bottom: 1px solid #1f2937;
+      padding: 12px 18px;
       display: flex;
       justify-content: space-between;
-    }
-    video {
-      width: 45%;
-      height: 300px;
-      border: 1px solid #38bdf8;
-      border-radius: 10px;
-    }
-    .live-chat-badge {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      background-color: #38bdf8;
-      color: #fff;
-      padding: 5px 10px;
-      border-radius: 10px;
-    }
-    .interest-topic-tag {
-      margin-bottom: 20px;
-    }
-    .action-buttons {
-      margin-top: 20px;
-    }
-    .live-text-chat-box {
-      margin-top: 20px;
-      padding: 10px;
-      border: 1px solid #38bdf8;
-      border-radius: 10px;
-    }
-    .welcome-modal {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      background-color: rgba(0, 0, 0, 0.5);
-      justify-content: center;
       align-items: center;
     }
+    .logo { font-weight: 800; font-size: 18px; color: #38bdf8; }
+    .status-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 20px;
+      background: rgba(56, 189, 248, 0.15);
+      color: #38bdf8;
+    }
+    .main {
+      flex: 1;
+      max-width: 960px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 740px) {
+      .main { grid-template-columns: 1fr; }
+    }
+    .videos {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 10px;
+    }
+    .vid-box {
+      position: relative;
+      background: #131822;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      overflow: hidden;
+      min-height: 210px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      background: #000;
+    }
+    #local-video { transform: scaleX(-1); }
+    .vid-label {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.65);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .chat-panel {
+      background: #131822;
+      border: 1px solid #1f2937;
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      height: 440px;
+    }
+    .topic-bar {
+      padding: 10px;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .topic-bar input {
+      flex: 1;
+      min-width: 120px;
+      background: #0b0e14;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+    }
+    .pill {
+      background: #1e293b;
+      color: #94a3b8;
+      padding: 6px 9px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+    .messages {
+      flex: 1;
+      padding: 12px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 14px;
+    }
+    .msg { padding: 8px 12px; border-radius: 10px; max-width: 82%; line-height: 1.35; }
+    .msg.sys { align-self: center; background: rgba(56,189,248,0.12); color: #38bdf8; font-size: 12px; font-weight: 600; }
+    .msg.me { align-self: flex-end; background: #2563eb; color: #fff; }
+    .msg.them { align-self: flex-start; background: #1e293b; color: #e2e8f0; }
+    .controls {
+      padding: 10px;
+      border-top: 1px solid #1f2937;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .chat-input-row {
+      display: flex;
+      width: 100%;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .chat-input-row input {
+      flex: 1;
+      background: #0b0e14;
+      border: 1px solid #334155;
+      color: #fff;
+      padding: 10px;
+      border-radius: 8px;
+    }
+    button {
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-weight: 800;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .btn-primary { background: #22c55e; color: #052e16; }
+    .btn-next { background: #38bdf8; color: #082f49; flex: 1; }
+    .btn-muted { background: #1e293b; color: #fff; }
+    .btn-report { background: rgba(239,68,68,0.18); color: #f87171; }
+    #gate {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 12, 18, 0.96);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .gate-card {
+      max-width: 420px;
+      background: #131822;
+      border: 1px solid #1f2937;
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+    }
+    .gate-card h2 { margin-bottom: 10px; color: #38bdf8; }
+    .gate-card p { font-size: 14px; color: #94a3b8; line-height: 1.5; margin-bottom: 16px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <h1>PulseChat</h1>
-    <div class="welcome-modal">
-      <div style="background-color: #1a1d23; padding: 20px; border: 1px solid #38bdf8; border-radius: 10px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);">
-        <h2>Community Guidelines</h2>
-        <p>Friendly hangout rules: no nudity or harassment.</p>
-        <button onclick="startVideoChat()">I Agree — Start Video Chat</button>
-      </div>
-    </div>
-    <div class="video-container">
-      <video id="stranger-video" width="400" height="300" autoplay playsinline></video>
-      <video id="local-video" width="400" height="300" autoplay playsinline muted></video>
-    </div>
-    <div class="live-chat-badge" id="live-chat-badge">Ready</div>
-    <div class="interest-topic-tag">
-      <input type="text" id="topic-tag" value="#chill" placeholder="#chill">
-      <button onclick="joinTopic()">Join Topic</button>
-    </div>
-    <div class="action-buttons">
-      <button onclick="findNextPartner()">Find / Next Partner</button>
-      <button onclick="muteUnmuteMic()">Mute / Unmute Mic</button>
-      <button onclick="cameraOnOff()">Camera On / Off</button>
-      <button onclick="blockReport()">Block / Report</button>
-    </div>
-    <div class="live-text-chat-box" id="live-text-chat-box">
-      <input type="text" id="text-chat-input" placeholder="Type a message...">
-      <button onclick="sendTextMessage()">Send</button>
-      <div id="text-chat-log"></div>
+  <div id="gate">
+    <div class="gate-card">
+      <h2>Welcome to PulseChat</h2>
+      <p>A friendly random video & text hangout for gaming, music, and study chats. Be respectful—inappropriate behavior or nudity results in an instant block.</p>
+      <button class="btn-primary" style="width:100%;padding:13px;" onclick="enableCamera()">I Agree — Turn On Camera & Start</button>
     </div>
   </div>
+
+  <header>
+    <div class="logo"> PULSECHAT</div>
+    <div class="status-badge" id="status">Camera Off</div>
+  </header>
+
+  <div class="main">
+    <div class="videos">
+      <div class="vid-box">
+        <video id="remote-video" autoplay playsinline></video>
+        <div class="vid-label" id="remote-label">Partner (Waiting...)</div>
+      </div>
+      <div class="vid-box">
+        <video id="local-video" autoplay muted playsinline></video>
+        <div class="vid-label">You</div>
+      </div>
+    </div>
+
+    <div class="chat-panel">
+      <div class="topic-bar">
+        <input type="text" id="topic-input" placeholder="Topic (e.g. chill, gaming)" value="chill">
+        <button class="pill" onclick="setTopic('chill')">#chill</button>
+        <button class="pill" onclick="setTopic('gaming')">#gaming</button>
+        <button class="pill" onclick="setTopic('music')">#music</button>
+      </div>
+      <div class="messages" id="messages">
+        <div class="msg sys">Allow camera access, pick a topic, and press Next to match!</div>
+      </div>
+      <div class="controls">
+        <div class="chat-input-row">
+          <input type="text" id="chat-msg" placeholder="Type a message..." onkeydown="if(event.key==='Enter') sendText()">
+          <button class="btn-muted" onclick="sendText()">Send</button>
+        </div>
+        <button class="btn-next" id="next-btn" onclick="findPartner()">Find / Next Partner</button>
+        <button class="btn-muted" onclick="toggleMic()" id="mic-btn">Mic On</button>
+        <button class="btn-muted" onclick="toggleCam()" id="cam-btn">Cam On</button>
+        <button class="btn-report" onclick="blockAndNext()">Block / Report</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    let peer = new Peer();
-    let mqttClient;
-    let currentPartner;
-    let blockedSet = new Set();
-    let textChatLog = document.getElementById('text-chat-log');
-    let localStream;
+    let localStream = null;
+    let peer = null;
+    let myPeerId = null;
+    let currentCall = null;
+    let dataConn = null;
+    let mqttClient = null;
+    let isSearching = false;
+    let searchInterval = null;
+    const blockedPeers = new Set();
 
-    function startVideoChat() {
-      navigator.mediaDevices.getUserMedia({ video: true, audio: true })
-        .then(stream => {
-          localStream = stream;
-          document.getElementById('local-video').srcObject = stream;
-          document.querySelector('.welcome-modal').style.display = 'none';
-          connectToMQTT();
-        })
-        .catch(error => {
-          console.error('Error getting user media:', error);
-        });
+    const statusEl = document.getElementById('status');
+    const msgsEl = document.getElementById('messages');
+    const remoteVid = document.getElementById('remote-video');
+    const remoteLabel = document.getElementById('remote-label');
+
+    function addMsg(text, type) {
+      const d = document.createElement('div');
+      d.className = 'msg ' + type;
+      d.innerText = text;
+      msgsEl.appendChild(d);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
     }
 
-    function connectToMQTT() {
+    function setTopic(tag) {
+      document.getElementById('topic-input').value = tag;
+      findPartner();
+    }
+
+    async function enableCamera() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        document.getElementById('local-video').srcObject = localStream;
+        document.getElementById('gate').style.display = 'none';
+        initNetwork();
+      } catch (err) {
+        alert('Please allow camera and microphone permissions in your browser to use video chat.');
+      }
+    }
+
+    function initNetwork() {
+      statusEl.innerText = 'Connecting...';
+      peer = new Peer();
+      peer.on('open', function(id) {
+        myPeerId = id;
+        connectLobby();
+      });
+
+      peer.on('call', function(call) {
+        if (blockedPeers.has(call.peer) || currentCall) { call.close(); return; }
+        stopSearch();
+        currentCall = call;
+        call.answer(localStream);
+        bindCallEvents(call);
+      });
+
+      peer.on('connection', function(conn) {
+        if (blockedPeers.has(conn.peer)) { conn.close(); return; }
+        dataConn = conn;
+        bindDataEvents(conn);
+      });
+    }
+
+    function connectLobby() {
       mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
-      mqttClient.on('connect', () => {
-        console.log('Connected to MQTT broker');
-        joinTopic();
+      mqttClient.on('connect', function() {
+        statusEl.innerText = 'Ready';
+        findPartner();
       });
-      mqttClient.on('message', (topic, message) => {
-        console.log(`Received message on topic ${topic}: ${message}`);
-        if (topic === `pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`) {
-          const data = JSON.parse(message);
-          if (data.type === 'seek') {
-            if (peer.id > data.id) {
-              const call = peer.call(data.id, localStream);
-              call.on('stream', stream => {
-                document.getElementById('stranger-video').srcObject = stream;
-              });
-              const conn = peer.connect(data.id);
-              conn.on('data', message => {
-                textChatLog.innerHTML += `<p>Partner: ${message}</p>`;
-              });
-            }
+      mqttClient.on('message', function(topic, payload) {
+        if (!isSearching || currentCall) return;
+        try {
+          const data = JSON.parse(payload.toString());
+          if (!data.id || data.id === myPeerId || blockedPeers.has(data.id)) return;
+          if (data.type === 'seek' && myPeerId > data.id) {
+            stopSearch();
+            connectToPeer(data.id);
           }
-        }
+        } catch (e) {}
       });
     }
 
-    function joinTopic() {
-      const topic = `pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`;
-      mqttClient.subscribe(topic);
-      console.log(`Joined topic ${topic}`);
-      findNextPartner();
+    function getCleanTopic() {
+      const raw = (document.getElementById('topic-input').value || 'chill').replace(/^#+/, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      return raw || 'chill';
     }
 
-    function findNextPartner() {
-      const topic = `pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`;
-      mqttClient.publish(topic, JSON.stringify({ type: 'seek', id: peer.id }));
-      setTimeout(findNextPartner, 1500);
+    function stopSearch() {
+      isSearching = false;
+      if (searchInterval) { clearInterval(searchInterval); searchInterval = null; }
     }
 
-    function muteUnmuteMic() {
-      const audioTracks = localStream.getAudioTracks();
-      if (audioTracks[0].enabled) {
-        audioTracks[0].enabled = false;
-      } else {
-        audioTracks[0].enabled = true;
-      }
+    function disconnectCurrent() {
+      stopSearch();
+      if (currentCall) { currentCall.close(); currentCall = null; }
+      if (dataConn) { dataConn.close(); dataConn = null; }
+      remoteVid.srcObject = null;
+      remoteLabel.innerText = 'Partner (Waiting...)';
     }
-
-    function cameraOnOff() {
-      const videoTracks = localStream.getVideoTracks();
-      if (videoTracks[0].enabled) {
-        videoTracks[0].enabled = false;
-      } else {
-        videoTracks[0].enabled = true;
-      }
+    function findPartner() {
+      if (!myPeerId || !mqttClient) return;
+      disconnectCurrent();
+      isSearching = true;
+      const cleanTag = getCleanTopic();
+      const channel = 'pulsechat/v1/lobby/' + cleanTag;
+      statusEl.innerText = 'Searching...';
+      addMsg('Looking for someone on #' + cleanTag + '...', 'sys');
+      mqttClient.subscribe(channel);
+      mqttClient.publish(channel, JSON.stringify({ type: 'seek', id: myPeerId }));
+      searchInterval = setInterval(function() {
+        if (!isSearching || currentCall) { stopSearch(); return; }
+        mqttClient.publish(channel, JSON.stringify({ type: 'seek', id: myPeerId }));
+      }, 1500);
     }
-
-    function blockReport() {
-      if (currentPartner) {
-        blockedSet.add(currentPartner);
-        findNextPartner();
-      }
+    function connectToPeer(targetId) {
+      statusEl.innerText = 'Connecting...';
+      dataConn = peer.connect(targetId);
+      bindDataEvents(dataConn);
+      currentCall = peer.call(targetId, localStream);
+      bindCallEvents(currentCall);
     }
-
-    function sendTextMessage() {
-      const message = document.getElementById('text-chat-input').value;
-      const conn = peer.connect(currentPartner);
-      conn.on('open', () => {
-        conn.send(message);
+    function bindCallEvents(call) {
+      call.on('stream', function(remoteStream) {
+        remoteVid.srcObject = remoteStream;
+        remoteLabel.innerText = 'Connected';
+        statusEl.innerText = 'Live Chat';
+        addMsg('Connected! Say hello ', 'sys');
       });
-      textChatLog.innerHTML += `<p>You: ${message}</p>`;
-      document.getElementById('text-chat-input').value = '';
+      call.on('close', function() {
+        addMsg('Partner disconnected.', 'sys');
+        disconnectCurrent();
+        statusEl.innerText = 'Disconnected';
+      });
     }
-
-    peer.on('connection', connection => {
-      console.log('Connected to peer');
-      connection.on('data', data => {
-        console.log(`Received data from peer: ${data}`);
-        textChatLog.innerHTML += `<p>Partner: ${data}</p>`;
+    function bindDataEvents(conn) {
+      conn.on('data', function(msg) {
+        addMsg(msg, 'them');
       });
-    });
-
-    peer.on('call', call => {
-      console.log('Received call from peer');
-      call.answer(localStream);
-      call.on('stream', stream => {
-        document.getElementById('stranger-video').srcObject = stream;
-      });
-    });
+    }
+    function sendText() {
+      const inp = document.getElementById('chat-msg');
+      const txt = inp.value.trim();
+      if (!txt || !dataConn || !dataConn.open) return;
+      dataConn.send(txt);
+      addMsg(txt, 'me');
+      inp.value = '';
+    }
+    function toggleMic() {
+      if (!localStream) return;
+      const track = localStream.getAudioTracks()[0];
+      if (!track) return;
+      track.enabled = !track.enabled;
+      document.getElementById('mic-btn').innerText = track.enabled ? 'Mic On' : 'Mic Muted';
+    }
+    function toggleCam() {
+      if (!localStream) return;
+      const track = localStream.getVideoTracks()[0];
+      if (!track) return;
+      track.enabled = !track.enabled;
+      document.getElementById('cam-btn').innerText = track.enabled ? 'Cam On' : 'Cam Off';
+    }
+    function blockAndNext() {
+      if (currentCall) blockedPeers.add(currentCall.peer);
+      addMsg('User blocked.', 'sys');
+      findPartner();
+    }
   </script>
-  <!-- ADSTERRA SCRIPT HERE -->
 </body>
 </html>
