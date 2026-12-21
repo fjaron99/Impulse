@@ -1,338 +1,1806 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Impulse - Random Topic Video & Text Hangout</title>
-  <meta name="description" content="18+ random video and text hangout for gaming, music, and study chats.">
-  <script src="https://unpkg.com"></script>
-  <script src="https://unpkg.com"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Impulse - Random Topic Video &amp; Text Hangout">
+  <meta name="theme-color" content="#0b0e14">
+  <title>Impulse - Random Topic Video &amp; Text Hangout</title>
+
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      color-scheme: dark;
+      --bg: #0b0e14;
+      --card: #131822;
+      --card-soft: #101620;
+      --border: #263244;
+      --text: #edf4ff;
+      --muted: #9aa9bc;
+      --cyan: #38bdf8;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --red: #fb7185;
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
     body {
-      font-family: 'Segoe UI', Arial, sans-serif;
-      background: #0b0e14;
-      color: #fff;
+      margin: 0;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
+      background:
+        radial-gradient(ellipse at 50% -20%, rgba(56, 189, 248, .12), transparent 48%),
+        var(--bg);
+      color: var(--text);
     }
-    header {
-      background: #131822;
-      border-bottom: 1px solid #1f2937;
-      padding: 12px 18px;
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .shell {
+      width: min(1120px, calc(100% - 28px));
+      margin: 0 auto;
+      padding: 22px 0 36px;
+    }
+
+    .topbar {
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      align-items: center;
+      gap: 16px;
+      margin-bottom: 20px;
     }
-    .logo { font-size: 20px; font-weight: 800; color: #38bdf8; letter-spacing: 1px; }
-    .status-badge {
-      background: #1e293b;
-      padding: 6px 12px;
-      border-radius: 20px;
-      font-size: 13px;
-      color: #94a3b8;
-    }
-    #gate {
-      position: fixed;
-      inset: 0;
-      background: rgba(11, 14, 20, 0.96);
+
+    .brand {
       display: flex;
       align-items: center;
-      justify-content: center;
-      z-index: 999;
-      padding: 20px;
+      gap: 11px;
+      min-width: 0;
     }
-    .gate-card {
-      background: #131822;
-      border: 1px solid #1f2937;
+
+    .brand-mark {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
       border-radius: 14px;
-      max-width: 420px;
-      width: 100%;
-      padding: 24px;
-      text-align: center;
+      color: #06121a;
+      background: linear-gradient(135deg, #67e8f9, var(--cyan));
+      font-weight: 950;
+      font-size: 23px;
+      box-shadow: 0 8px 30px rgba(56, 189, 248, .2);
     }
-    .gate-card h2 { margin-bottom: 10px; color: #38bdf8; }
-    .gate-card p { font-size: 14px; color: #94a3b8; line-height: 1.5; margin-bottom: 16px; }
-    .main {
-      flex: 1;
+
+    .brand-name {
+      margin: 0;
+      font-size: 1.35rem;
+      line-height: 1.1;
+      letter-spacing: -.04em;
+    }
+
+    .brand-subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 48%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(19, 24, 34, .85);
+      color: var(--muted);
+      font-size: .82rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      flex: 0 0 auto;
+      border-radius: 50%;
+      background: var(--yellow);
+    }
+
+    .status-pill[data-state="good"] .status-dot { background: var(--green); }
+    .status-pill[data-state="error"] .status-dot { background: var(--red); }
+    .status-pill[data-state="working"] .status-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 0 4px rgba(56, 189, 248, .12);
+    }
+
+    .status-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .panel {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: rgba(19, 24, 34, .94);
+      box-shadow: 0 16px 50px rgba(0, 0, 0, .16);
+    }
+
+    .privacy-banner {
+      margin-bottom: 16px;
+      padding: 13px 15px;
+      color: #c4d2e3;
+      font-size: .87rem;
+      line-height: 1.5;
+    }
+
+    .privacy-banner strong { color: var(--text); }
+
+    .topic-panel {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: end;
+      gap: 14px;
+      margin-bottom: 16px;
+      padding: 16px;
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 8px;
+      color: #c4d2e3;
+      font-size: .86rem;
+      font-weight: 700;
+    }
+
+    .topic-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 13px;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      outline: none;
+      background: #0d121b;
+      color: var(--text);
+    }
+
+    .topic-input:focus, .chat-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, .13);
+    }
+
+    .topic-help {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font-size: .78rem;
+    }
+
+    .topic-pills {
       display: flex;
       flex-wrap: wrap;
-      gap: 14px;
-      padding: 14px;
-      max-width: 1200px;
-      width: 100%;
-      margin: 0 auto;
+      justify-content: flex-end;
+      gap: 8px;
     }
-    .videos {
-      flex: 2;
-      min-width: 300px;
-      display: flex;
-      flex-direction: column;
+
+    .pill {
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: #101620;
+      color: #c5d4e6;
+      cursor: pointer;
+      transition: .15s ease;
+    }
+
+    .pill:hover, .pill[aria-pressed="true"] {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: rgba(56, 189, 248, .08);
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(280px, .8fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .video-panel { padding: 14px; }
+
+    .video-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
       gap: 12px;
     }
-    .vid-box {
+
+    .video-box {
       position: relative;
-      background: #131822;
-      border: 1px solid #1f2937;
-      border-radius: 12px;
+      min-height: 220px;
       overflow: hidden;
-      aspect-ratio: 16 / 9;
+      border: 1px solid #253144;
+      border-radius: 15px;
+      background:
+        radial-gradient(circle at 50% 40%, rgba(56, 189, 248, .08), transparent 44%),
+        #080b11;
     }
-    video { width: 100%; height: 100%; object-fit: cover; background: #000; }
-    .vid-label {
+
+    .video-box video {
+      display: block;
+      width: 100%;
+      height: 100%;
+      min-height: 220px;
+      object-fit: cover;
+      background: #080b11;
+    }
+
+    #localVideo { transform: scaleX(-1); }
+
+    .video-label {
       position: absolute;
-      bottom: 10px;
+      z-index: 1;
       left: 10px;
-      background: rgba(0,0,0,0.65);
-      padding: 4px 10px;
-      border-radius: 6px;
-      font-size: 12px;
+      top: 10px;
+      padding: 6px 9px;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 999px;
+      background: rgba(7, 10, 15, .75);
+      color: #dce8f6;
+      font-size: .74rem;
+      backdrop-filter: blur(8px);
     }
+
+    .video-placeholder {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      color: #738197;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .video-placeholder span {
+      max-width: 230px;
+      line-height: 1.45;
+    }
+
     .controls {
       display: flex;
-      gap: 10px;
       flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 13px;
     }
-    button {
-      border: none;
-      border-radius: 8px;
-      padding: 11px 18px;
-      font-weight: 600;
-      cursor: pointer;
-      font-size: 14px;
-    }
-    .btn-primary { background: #38bdf8; color: #0b0e14; }
-    .btn-primary:hover { background: #0ea5e9; }
-    .btn-danger { background: #ef4444; color: #fff; }
-    .btn-danger:hover { background: #dc2626; }
-    .btn-secondary { background: #1e293b; color: #fff; }
-    .chat-panel {
-      flex: 1;
-      min-width: 280px;
-      background: #131822;
-      border: 1px solid #1f2937;
+
+    .btn {
+      min-height: 42px;
+      padding: 10px 14px;
+      border: 1px solid #334155;
       border-radius: 12px;
-      display: flex;
-      flex-direction: column;
-      height: 520px;
+      background: #1a2230;
+      color: var(--text);
+      font-weight: 750;
+      cursor: pointer;
+      transition: transform .12s ease, background .12s ease, border-color .12s ease;
     }
-    .messages {
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: #52708f;
+      background: #202b3b;
+    }
+
+    .btn:focus-visible, .pill:focus-visible, .gate-check:focus-visible {
+      outline: 3px solid rgba(56, 189, 248, .65);
+      outline-offset: 2px;
+    }
+
+    .btn:disabled {
+      opacity: .45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      border-color: var(--cyan);
+      background: var(--cyan);
+      color: #06121a;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      border-color: #7dd3fc;
+      background: #7dd3fc;
+    }
+
+    .btn-danger {
+      border-color: rgba(251, 113, 133, .45);
+      background: rgba(127, 29, 46, .24);
+      color: #fecdd3;
+    }
+
+    .local-block-note {
+      margin: 12px 2px 0;
+      color: var(--muted);
+      font-size: .78rem;
+      line-height: 1.45;
+    }
+
+    .chat-panel {
+      display: flex;
+      min-height: 390px;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chat-head h2 {
+      margin: 0;
+      font-size: 1rem;
+    }
+
+    .peer-id {
+      max-width: 52%;
+      overflow: hidden;
+      color: var(--muted);
+      font-size: .72rem;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chat-log {
+      display: flex;
       flex: 1;
-      padding: 12px;
+      flex-direction: column;
+      gap: 9px;
+      min-height: 220px;
+      max-height: 420px;
       overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      font-size: 14px;
+      padding: 14px;
     }
-    .msg { padding: 8px 12px; border-radius: 8px; max-width: 85%; word-wrap: break-word; }
-    .msg.me { background: #38bdf8; color: #0b0e14; align-self: flex-end; }
-    .msg.stranger { background: #1e293b; color: #fff; align-self: flex-start; }
-    .msg.sys { background: transparent; color: #94a3b8; font-size: 12px; text-align: center; align-self: center; }
+
+    .chat-empty {
+      margin: auto;
+      max-width: 230px;
+      color: #7f8da2;
+      font-size: .87rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .chat-message {
+      max-width: 92%;
+      padding: 9px 11px;
+      border: 1px solid #253144;
+      border-radius: 13px 13px 13px 4px;
+      background: #101722;
+      color: #e6edf7;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      line-height: 1.4;
+    }
+
+    .chat-message.mine {
+      align-self: flex-end;
+      border-color: rgba(56, 189, 248, .25);
+      border-radius: 13px 13px 4px 13px;
+      background: rgba(14, 116, 144, .19);
+    }
+
+    .chat-message.system {
+      align-self: center;
+      border: 0;
+      background: transparent;
+      color: #8392a7;
+      font-size: .78rem;
+      text-align: center;
+    }
+
+    .chat-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+
     .chat-input {
-      display: flex;
-      border-top: 1px solid #1f2937;
-      padding: 10px;
-      gap: 8px;
-    }
-    .chat-input input {
-      flex: 1;
-      background: #0b0e14;
-      border: 1px solid #1f2937;
-      border-radius: 8px;
-      padding: 10px;
-      color: #fff;
+      min-width: 0;
+      min-height: 42px;
+      padding: 9px 11px;
+      border: 1px solid #334155;
+      border-radius: 11px;
       outline: none;
+      background: #0d121b;
+      color: var(--text);
+    }
+
+    .chat-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 13px 11px;
+      color: var(--muted);
+      font-size: .72rem;
+    }
+
+    .alert {
+      display: none;
+      margin: 14px 0 0;
+      padding: 12px 14px;
+      border: 1px solid rgba(251, 191, 36, .3);
+      border-radius: 12px;
+      background: rgba(120, 82, 10, .13);
+      color: #fde68a;
+      font-size: .87rem;
+      line-height: 1.45;
+    }
+
+    .alert.visible { display: block; }
+
+    .alert[data-kind="error"] {
+      border-color: rgba(251, 113, 133, .35);
+      background: rgba(127, 29, 46, .16);
+      color: #fecdd3;
+    }
+
+    .alert[data-kind="good"] {
+      border-color: rgba(52, 211, 153, .3);
+      background: rgba(6, 95, 70, .15);
+      color: #a7f3d0;
+    }
+
+    .search-overlay {
+      position: fixed;
+      z-index: 10;
+      inset: 0;
+      display: none;
+      place-items: center;
+      padding: 20px;
+      background: rgba(3, 6, 11, .72);
+      backdrop-filter: blur(8px);
+    }
+
+    .search-overlay.visible { display: grid; }
+
+    .search-card {
+      width: min(350px, 100%);
+      padding: 25px;
+      border: 1px solid #31445b;
+      border-radius: 20px;
+      background: #131822;
+      text-align: center;
+      box-shadow: 0 22px 70px rgba(0, 0, 0, .45);
+    }
+
+    .spinner {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto 15px;
+      border: 3px solid #2b394b;
+      border-top-color: var(--cyan);
+      border-radius: 50%;
+      animation: spin .85s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .search-card h2 { margin: 0 0 7px; font-size: 1.12rem; }
+    .search-card p { margin: 0; color: var(--muted); font-size: .88rem; }
+
+    .gate {
+      position: fixed;
+      z-index: 30;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      overflow-y: auto;
+      padding: 18px;
+      background: rgba(3, 6, 11, .94);
+      backdrop-filter: blur(12px);
+    }
+
+    .gate-card {
+      width: min(600px, 100%);
+      padding: clamp(20px, 5vw, 34px);
+      border: 1px solid #2a394e;
+      border-radius: 22px;
+      background: #131822;
+      box-shadow: 0 25px 90px rgba(0, 0, 0, .5);
+    }
+
+    .gate-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    .gate-card h1 {
+      margin: 0 0 10px;
+      font-size: clamp(1.5rem, 5vw, 2rem);
+      letter-spacing: -.04em;
+    }
+
+    .gate-card > p {
+      color: #b1bfd0;
+      line-height: 1.55;
+    }
+
+    .rules {
+      margin: 18px 0;
+      padding: 15px 17px;
+      border: 1px solid #2a394e;
+      border-radius: 14px;
+      background: #0e141e;
+      color: #cad6e5;
+      line-height: 1.55;
+    }
+
+    .rules li + li { margin-top: 8px; }
+    .rules strong { color: var(--text); }
+
+    .gate-check {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      margin: 18px 0;
+      color: #edf4ff;
+      line-height: 1.45;
+      cursor: pointer;
+    }
+
+    .gate-check input {
+      width: 19px;
+      height: 19px;
+      flex: 0 0 auto;
+      margin: 2px 0 0;
+      accent-color: var(--cyan);
+    }
+
+    .gate-start { width: 100%; min-height: 48px; }
+
+    .gate-error {
+      display: none;
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border: 1px solid rgba(251, 113, 133, .35);
+      border-radius: 10px;
+      background: rgba(127, 29, 46, .16);
+      color: #fecdd3;
+      font-size: .86rem;
+      line-height: 1.45;
+    }
+
+    .gate-error.visible { display: block; }
+
+    .gate-small {
+      margin: 12px 0 0;
+      color: #7f8da2;
+      font-size: .76rem;
+      line-height: 1.5;
+    }
+
+    .footer-note {
+      margin: 16px 3px 0;
+      color: #748399;
+      font-size: .75rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    [hidden] { display: none !important; }
+
+    @media (max-width: 760px) {
+      .shell { width: min(100% - 20px, 620px); padding-top: 14px; }
+      .topbar { align-items: flex-start; }
+      .status-pill { max-width: 55%; }
+      .topic-panel { grid-template-columns: 1fr; }
+      .topic-pills { justify-content: flex-start; }
+      .main-grid { grid-template-columns: 1fr; }
+      .chat-panel { min-height: 330px; }
+      .chat-log { min-height: 180px; max-height: 300px; }
+    }
+
+    @media (max-width: 480px) {
+      .brand-subtitle { max-width: 170px; font-size: .74rem; }
+      .video-grid { gap: 8px; }
+      .video-box, .video-box video { min-height: 160px; }
+      .controls .btn { flex: 1 1 calc(50% - 8px); }
+      .status-pill { padding: 8px 10px; font-size: .75rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+      }
     }
   </style>
-</head>
-<body>
 
-  <div id="gate">
-    <div class="gate-card">
-      <h2>Welcome to Impulse</h2>
-      <p><strong>18+ Only.</strong> A live random video & text hangout. Nudity, sexually explicit content, and harassment are strictly prohibited and will result in an immediate ban.</p>
-      <button class="btn-primary" style="width:100%;padding:13px;" onclick="enableCamera()">I Agree (18+) — Turn On Camera & Start</button>
+  <script
+    src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"
+    onerror="window.__impulsePeerLoadFailed = true"></script>
+  <script
+    src="https://unpkg.com/mqtt@5.18.0/dist/mqtt.min.js"
+    onerror="window.__impulseMqttLoadFailed = true"></script>
+</head>
+
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand" aria-label="Impulse">
+        <div class="brand-mark" aria-hidden="true">I</div>
+        <div>
+          <h1 class="brand-name">Impulse</h1>
+          <p class="brand-subtitle">Random Topic Video &amp; Text Hangout</p>
+        </div>
+      </div>
+
+      <div class="status-pill" id="statusPill" data-state="working" role="status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span class="status-text" id="statusText">Waiting for consent</span>
+      </div>
+    </header>
+
+    <section class="panel privacy-banner" aria-label="Privacy and safety notice">
+      <strong>Prototype notice:</strong>
+      Matchmaking uses a public, unauthenticated MQTT broker. Peer IDs and topic activity
+      may be visible or spoofed by other broker users. Do not share personal or sensitive
+      information. This demo does not verify identity, provide site-wide blocking, or
+      operate a moderation queue.
+    </section>
+
+    <section class="panel topic-panel" aria-label="Topic selection">
+      <div>
+        <label class="field-label" for="topicInput">Choose a topic</label>
+        <input
+          class="topic-input"
+          id="topicInput"
+          type="text"
+          value="#chill"
+          maxlength="40"
+          autocomplete="off"
+          spellcheck="false"
+          aria-describedby="topicHelp">
+        <p class="topic-help" id="topicHelp">
+          Matchmaking topic: <span id="topicPath">impulse/live/lobby/chill</span>
+        </p>
+      </div>
+
+      <div class="topic-pills" aria-label="Quick-select topics">
+        <button class="pill" type="button" data-topic="#chill" aria-pressed="true">#chill</button>
+        <button class="pill" type="button" data-topic="#gaming" aria-pressed="false">#gaming</button>
+        <button class="pill" type="button" data-topic="#music" aria-pressed="false">#music</button>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <section class="panel video-panel" aria-label="Video call">
+        <div class="video-grid">
+          <div class="video-box">
+            <span class="video-label">You</span>
+            <video id="localVideo" autoplay playsinline muted></video>
+            <div class="video-placeholder" id="localPlaceholder">
+              <span>Your camera preview appears here after you accept the consent gate.</span>
+            </div>
+          </div>
+
+          <div class="video-box">
+            <span class="video-label">Stranger</span>
+            <video id="remoteVideo" autoplay playsinline></video>
+            <div class="video-placeholder" id="remotePlaceholder">
+              <span>Choose a topic and tap Next Stranger to start matching.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="controls" aria-label="Call controls">
+          <button class="btn btn-primary" id="nextButton" type="button" disabled>Next Stranger</button>
+          <button class="btn btn-danger" id="stopButton" type="button" disabled>Stop</button>
+          <button class="btn" id="micButton" type="button" disabled aria-pressed="true">Mic: On</button>
+          <button class="btn" id="camButton" type="button" disabled aria-pressed="true">Cam: On</button>
+          <button class="btn btn-danger" id="blockButton" type="button" disabled>Block Peer Here</button>
+        </div>
+
+        <p class="local-block-note">
+          <strong>Block Peer Here</strong> stores the current PeerJS ID in this browser’s
+          localStorage only. It is not a site-wide ban or moderation queue; peer IDs may change.
+        </p>
+      </section>
+
+      <section class="panel chat-panel" aria-label="Text chat">
+        <div class="chat-head">
+          <h2>Text chat</h2>
+          <span class="peer-id" id="peerIdLabel">Peer ID: waiting</span>
+        </div>
+
+        <div class="chat-log" id="chatLog" aria-live="polite" aria-label="Chat messages">
+          <p class="chat-empty" id="chatEmpty">
+            Messages appear here after a stranger connects. Keep messages respectful and
+            don’t share sensitive information.
+          </p>
+        </div>
+
+        <form class="chat-form" id="chatForm">
+          <input
+            class="chat-input"
+            id="chatInput"
+            type="text"
+            maxlength="500"
+            autocomplete="off"
+            placeholder="Write a message…"
+            aria-label="Message, maximum 500 characters"
+            disabled>
+          <button class="btn btn-primary" id="sendButton" type="submit" disabled>Send</button>
+        </form>
+        <div class="chat-meta">
+          <span>Plain-text chat · 500 characters max</span>
+          <span id="charCount">0 / 500</span>
+        </div>
+      </section>
+    </div>
+
+    <div class="alert" id="alertBox" data-kind="info" role="alert"></div>
+
+    <p class="footer-note">
+      18+ only, self-attested and not ID-verified. Nudity, sexually explicit content, and
+      harassment are prohibited. Participate respectfully and leave if you feel unsafe.
+      This is a prototype, not a monitored or authenticated service.
+    </p>
+  </div>
+
+  <div class="search-overlay" id="searchOverlay" aria-live="polite" aria-hidden="true">
+    <div class="search-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <h2>Looking for a stranger…</h2>
+      <p>Searching in <span id="searchTopic">#chill</span>. You can stop at any time.</p>
     </div>
   </div>
 
-  <header>
-    <div class="logo">IMPULSE</div>
-    <div class="status-badge" id="status">Camera Off</div>
-  </header>
+  <div class="gate" id="consentGate" role="dialog" aria-modal="true" aria-labelledby="gateTitle">
+    <div class="gate-card">
+      <div class="gate-brand">
+        <div class="brand-mark" aria-hidden="true">I</div>
+        <strong>Impulse</strong>
+      </div>
 
-  <div class="main">
-    <div class="videos">
-      <div class="vid-box">
-        <video id="remoteVideo" autoplay playsinline></video>
-        <div class="vid-label">Stranger</div>
-      </div>
-      <div class="vid-box">
-        <video id="localVideo" autoplay muted playsinline></video>
-        <div class="vid-label">You</div>
-      </div>
-      <div class="controls">
-        <button class="btn-primary" onclick="findNext()">Next Stranger</button>
-        <button class="btn-secondary" onclick="toggleMute()">Mute / Unmute</button>
-        <button class="btn-danger" onclick="reportUser()">Report User</button>
-      </div>
-    </div>
+      <h1 id="gateTitle">Before you join</h1>
+      <p>
+        Impulse is a random video and text hangout prototype. Read these rules before
+        allowing camera or microphone access.
+      </p>
 
-    <div class="chat-panel">
-      <div class="messages" id="messages">
-        <div class="msg sys">Click "I Agree (18+)" to start matching.</div>
-      </div>
-      <div class="chat-input">
-        <input type="text" id="msgInput" placeholder="Type a message..." onkeypress="if(event.key==='Enter') sendMsg()">
-        <button class="btn-primary" onclick="sendMsg()">Send</button>
-      </div>
+      <ul class="rules">
+        <li><strong>18+ only.</strong> Age is self-attested; no ID or age verification is performed.</li>
+        <li>Nudity, sexually explicit content, and harassment are strictly prohibited.</li>
+        <li>Do not share personal, identifying, financial, or otherwise sensitive information.</li>
+        <li>
+          Matchmaking uses public MQTT signaling. It is not private or authenticated, and
+          Peer IDs may be visible or spoofed.
+        </li>
+        <li>
+          Blocking applies only in this browser and is not a site-wide ban or moderation report.
+        </li>
+      </ul>
+
+      <label class="gate-check" for="consentCheck">
+        <input id="consentCheck" type="checkbox">
+        <span>
+          I self-attest that I am 18 or older, understand that my age is not verified, and
+          agree to follow the rules above.
+        </span>
+      </label>
+
+      <button class="btn btn-primary gate-start" id="acceptButton" type="button" disabled>
+        Continue and allow camera
+      </button>
+      <div class="gate-error" id="gateError" role="alert"></div>
+      <p class="gate-small">
+        Your browser will ask for camera and microphone permission only after you check the
+        box and continue. You can stop the session and turn off your devices at any time.
+      </p>
     </div>
   </div>
 
   <script>
-    let localStream = null;
-    let peer = null;
-    let currentCall = null;
-    let dataConn = null;
-    let mqttClient = null;
-    let myPeerId = null;
-    let blockedPeers = JSON.parse(localStorage.getItem('blockedPeers') || '[]');
-    const ROOM_TOPIC = 'impulse/live/lobby/v1';
+    (() => {
+      "use strict";
 
-    function setStatus(txt) {
-      document.getElementById('status').textContent = txt;
-    }
+      const BROKER_URL = "wss://broker.emqx.io:8084/mqtt";
+      const TOPIC_PREFIX = "impulse/live/lobby/";
+      const BLOCK_KEY = "impulse.blockedPeers.v1";
+      const MESSAGE_LIMIT = 500;
+      const PEER_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{1,78}[A-Za-z0-9]$/;
 
-    function addMsg(txt, type = 'sys') {
-      const box = document.getElementById('messages');
-      const div = document.createElement('div');
-      div.className = 'msg ' + type;
-      div.textContent = txt;
-      box.appendChild(div);
-      box.scrollTop = box.scrollHeight;
-    }
+      const $ = (id) => document.getElementById(id);
+      const statusPill = $("statusPill");
+      const statusText = $("statusText");
+      const alertBox = $("alertBox");
+      const topicInput = $("topicInput");
+      const topicPath = $("topicPath");
+      const searchTopic = $("searchTopic");
+      const searchOverlay = $("searchOverlay");
+      const consentGate = $("consentGate");
+      const consentCheck = $("consentCheck");
+      const acceptButton = $("acceptButton");
+      const gateError = $("gateError");
+      const localVideo = $("localVideo");
+      const remoteVideo = $("remoteVideo");
+      const localPlaceholder = $("localPlaceholder");
+      const remotePlaceholder = $("remotePlaceholder");
+      const nextButton = $("nextButton");
+      const stopButton = $("stopButton");
+      const micButton = $("micButton");
+      const camButton = $("camButton");
+      const blockButton = $("blockButton");
+      const peerIdLabel = $("peerIdLabel");
+      const chatLog = $("chatLog");
+      const chatEmpty = $("chatEmpty");
+      const chatForm = $("chatForm");
+      const chatInput = $("chatInput");
+      const sendButton = $("sendButton");
+      const charCount = $("charCount");
 
-    async function enableCamera() {
-      try {
-        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        document.getElementById('localVideo').srcObject = localStream;
-        document.getElementById('gate').style.display = 'none';
-        setStatus('Connecting...');
-        initNetwork();
-      } catch (err) {
-        alert('Camera and microphone access is required to use Impulse.');
+      let accepted = false;
+      let sessionActive = false;
+      let localStream = null;
+      let peer = null;
+      let peerReadyPromise = null;
+      let myPeerId = "";
+      let mqttClient = null;
+      let mqttConnected = false;
+      let currentTopic = "";
+      let subscribedTopic = "";
+      let subscriptionPendingTopic = "";
+      let subscriptionWaiter = null;
+      let subscriptionWaitTimer = null;
+      let searching = false;
+      let publishTimer = null;
+      let activeRemoteId = null;
+      let dataConnection = null;
+      let mediaCall = null;
+      let candidates = new Map();
+      let blockedPeers = readBlockedPeers();
+
+      function setStatus(message, state = "working") {
+        statusText.textContent = message;
+        statusPill.dataset.state = state;
       }
-    }
 
-    function initNetwork() {
-      peer = new Peer({
-        config: {
-          iceServers: [
-            { urls: 'stun:https://google.com' },
-            { urls: 'stun:https://google.com' }
-          ]
-        }
-      });
+      function showAlert(message, kind = "info") {
+        alertBox.textContent = message;
+        alertBox.dataset.kind = kind;
+        alertBox.classList.add("visible");
+      }
 
-      peer.on('open', (id) => {
-        myPeerId = id;
-        connectMQTT();
-      });
+      function clearAlert() {
+        alertBox.textContent = "";
+        alertBox.classList.remove("visible");
+      }
 
-      peer.on('call', (call) => {
-        if (blockedPeers.includes(call.peer) || currentCall) {
-          call.close();
-          return;
-        }
-        setupCall(call);
-      });
+      function setGateError(message) {
+        gateError.textContent = message;
+        gateError.classList.toggle("visible", Boolean(message));
+      }
 
-      peer.on('connection', (conn) => {
-        if (blockedPeers.includes(conn.peer)) {
-          conn.close();
-          return;
-        }
-        setupData(conn);
-      });
-    }
+      function updateControls() {
+        nextButton.disabled = !accepted || searching;
+        stopButton.disabled = !sessionActive;
+        blockButton.disabled = !activeRemoteId;
+        micButton.disabled = !localStream || !localStream.getAudioTracks().length;
+        camButton.disabled = !localStream || !localStream.getVideoTracks().length;
 
-    function connectMQTT() {
-      mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
-      mqttClient.on('connect', () => {
-        mqttClient.subscribe(ROOM_TOPIC);
-        findNext();
-      });
+        const audioTrack = localStream && localStream.getAudioTracks()[0];
+        const videoTrack = localStream && localStream.getVideoTracks()[0];
 
-      mqttClient.on('message', (topic, payload) => {
-        if (currentCall || !myPeerId) return;
+        micButton.textContent = `Mic: ${audioTrack && audioTrack.enabled ? "On" : "Off"}`;
+        camButton.textContent = `Cam: ${videoTrack && videoTrack.enabled ? "On" : "Off"}`;
+        micButton.setAttribute("aria-pressed", String(Boolean(audioTrack && audioTrack.enabled)));
+        camButton.setAttribute("aria-pressed", String(Boolean(videoTrack && videoTrack.enabled)));
+
+        const chatReady = Boolean(dataConnection && dataConnection.open && activeRemoteId);
+        chatInput.disabled = !chatReady;
+        sendButton.disabled = !chatReady;
+      }
+
+      function cleanTopic(raw) {
+        const cleaned = String(raw || "")
+          .trim()
+          .replace(/^#+/, "")
+          .toLowerCase()
+          .replace(/[^a-z0-9_-]+/g, "-")
+          .replace(/^-+|-+$/g, "")
+          .slice(0, 40);
+
+        return cleaned || "chill";
+      }
+
+      function currentCleanTopic() {
+        return cleanTopic(topicInput.value);
+      }
+
+      function updateTopicUI() {
+        const clean = currentCleanTopic();
+        const fullTopic = TOPIC_PREFIX + clean;
+        topicPath.textContent = fullTopic;
+        searchTopic.textContent = "#" + clean;
+
+        document.querySelectorAll(".pill").forEach((button) => {
+          button.setAttribute("aria-pressed", String(clean === cleanTopic(button.dataset.topic)));
+        });
+      }
+
+      function setSearchingOverlay(visible) {
+        searchOverlay.classList.toggle("visible", visible);
+        searchOverlay.setAttribute("aria-hidden", String(!visible));
+      }
+
+      function readBlockedPeers() {
         try {
-          const data = JSON.parse(payload.toString());
-          if (data.id && data.id !== myPeerId && !blockedPeers.includes(data.id)) {
-            if (myPeerId > data.id) {
-              const call = peer.call(data.id, localStream);
-              const conn = peer.connect(data.id);
-              setupCall(call);
-              setupData(conn);
+          const stored = JSON.parse(localStorage.getItem(BLOCK_KEY) || "[]");
+          if (!Array.isArray(stored)) return new Set();
+          return new Set(stored.filter((id) => typeof id === "string").slice(-100));
+        } catch {
+          return new Set();
+        }
+      }
+
+      function saveBlockedPeer(peerId) {
+        blockedPeers.add(peerId);
+        const list = Array.from(blockedPeers).slice(-100);
+        blockedPeers = new Set(list);
+
+        try {
+          localStorage.setItem(BLOCK_KEY, JSON.stringify(list));
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      function describeMediaError(error) {
+        const name = error && error.name;
+
+        if (name === "NotAllowedError" || name === "PermissionDeniedError") {
+          return "Camera or microphone permission was denied. Allow access in your browser settings, then try again.";
+        }
+        if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+          return "No available camera or microphone was found. Connect a device and try again.";
+        }
+        if (name === "NotReadableError" || name === "TrackStartError") {
+          return "The camera or microphone is unavailable. It may be in use by another app; close that app and retry.";
+        }
+        if (name === "OverconstrainedError" || name === "ConstraintNotSatisfiedError") {
+          return "The selected camera or microphone could not be started. Check your device and try again.";
+        }
+        if (!window.isSecureContext) {
+          return "Camera and microphone access requires a secure HTTPS page.";
+        }
+        return "Could not start camera and microphone. Check browser permissions and device settings, then try again.";
+      }
+
+      async function acquireMedia() {
+        if (!window.isSecureContext) {
+          throw new Error("Camera and microphone access requires a secure HTTPS page.");
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          throw new Error("This browser does not support camera and microphone access.");
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            audio: true,
+            video: {
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+              facingMode: "user"
             }
+          });
+
+          localStream = stream;
+          localVideo.srcObject = stream;
+          localPlaceholder.hidden = true;
+          sessionActive = true;
+
+          try { await localVideo.play(); } catch { /* Browser may defer playback. */ }
+
+          updateControls();
+          return stream;
+        } catch (error) {
+          throw new Error(describeMediaError(error));
+        }
+      }
+
+      function validPeerId(id) {
+        return typeof id === "string" &&
+          id.length >= 3 &&
+          id.length <= 80 &&
+          PEER_ID_PATTERN.test(id);
+      }
+
+      function setPeerLabel() {
+        peerIdLabel.textContent = myPeerId ? `Peer ID: ${myPeerId}` : "Peer ID: waiting";
+      }
+
+      function ensurePeer() {
+        if (peer && !peer.destroyed && myPeerId) {
+          if (peer.disconnected) {
+            try { peer.reconnect(); } catch { /* Error event reports the failure. */ }
           }
-        } catch (e) {}
-      });
-    }
+          return Promise.resolve();
+        }
 
-    function setupCall(call) {
-      currentCall = call;
-      call.answer(localStream);
-      setStatus('Connected');
-      addMsg('Connected to a stranger. Say hi!', 'sys');
+        if (peerReadyPromise) return peerReadyPromise;
 
-      call.on('stream', (remoteStream) => {
-        document.getElementById('remoteVideo').srcObject = remoteStream;
-      });
+        if (window.__impulsePeerLoadFailed || typeof window.Peer !== "function") {
+          return Promise.reject(new Error(
+            "PeerJS could not load. Check your connection or CDN access, then reload this page."
+          ));
+        }
 
-      call.on('close', () => {
-        endCurrentChat('Stranger disconnected.');
-      });
-    }
+        peerReadyPromise = new Promise((resolve, reject) => {
+          let settled = false;
+          let readyTimer;
 
-    function setupData(conn) {
-      dataConn = conn;
-      conn.on('data', (txt) => addMsg(txt, 'stranger'));
-      conn.on('close', () => endCurrentChat('Chat ended.'));
-    }
+          const settleReject = (error) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(readyTimer);
+            peerReadyPromise = null;
+            reject(error);
+          };
 
-    function endCurrentChat(reason) {
-      if (currentCall) { currentCall.close(); currentCall = null; }
-      if (dataConn) { dataConn.close(); dataConn = null; }
-      document.getElementById('remoteVideo').srcObject = null;
-      setStatus('Searching...');
-      if (reason) addMsg(reason, 'sys');
-    }
+          try {
+            peer = new window.Peer(undefined, {
+              debug: 0,
+              config: {
+                iceServers: [
+                  { urls: "stun:stun.l.google.com:19302" },
+                  { urls: "stun:stun1.l.google.com:19302" }
+                ]
+              }
+            });
+          } catch {
+            settleReject(new Error("PeerJS could not start. Reload the page and try again."));
+            return;
+          }
 
-    function findNext() {
-      endCurrentChat('Looking for a new stranger...');
-      if (mqttClient && mqttClient.connected && myPeerId) {
-        mqttClient.publish(ROOM_TOPIC, JSON.stringify({ id: myPeerId, t: Date.now() }));
+          const thisPeer = peer;
+
+          readyTimer = setTimeout(() => {
+            settleReject(new Error(
+              "Peer signaling did not respond. Check your connection and try again."
+            ));
+          }, 15000);
+
+          thisPeer.on("open", (id) => {
+            if (thisPeer !== peer) return;
+            myPeerId = id;
+            setPeerLabel();
+
+            if (!settled) {
+              settled = true;
+              clearTimeout(readyTimer);
+              resolve();
+            }
+          });
+
+          thisPeer.on("connection", (connection) => {
+            handleIncomingDataConnection(connection);
+          });
+
+          thisPeer.on("call", (call) => {
+            handleIncomingCall(call);
+          });
+
+          thisPeer.on("disconnected", () => {
+            if (thisPeer !== peer) return;
+            if (searching) {
+              setStatus("Peer signaling disconnected; reconnecting…", "working");
+              showAlert("Peer signaling disconnected. Reconnecting; matching may pause.");
+            }
+            try {
+              if (!thisPeer.destroyed && thisPeer.disconnected) thisPeer.reconnect();
+            } catch {
+              showAlert("Could not reconnect to Peer signaling. Stop and try again.", "error");
+            }
+          });
+
+          thisPeer.on("error", (error) => {
+            if (thisPeer !== peer) return;
+            const code = error && error.type;
+
+            if (!settled) {
+              settleReject(new Error(
+                "Could not connect to Peer signaling. Check your connection and try again."
+              ));
+              return;
+            }
+
+            if (code === "peer-unavailable" && activeRemoteId) {
+              failCurrentMatch("That peer is no longer available. Tap Next Stranger to search again.");
+            } else if (code === "webrtc" || code === "network" || code === "server-error") {
+              showAlert("PeerJS reported a connection problem. The call may fail; try another match.");
+            } else if (searching) {
+              showAlert("Peer signaling reported an error. Check your connection or try again.");
+            }
+          });
+        });
+
+        return peerReadyPromise;
       }
-    }
 
-    function reportUser() {
-      if (currentCall && currentCall.peer) {
-        blockedPeers.push(currentCall.peer);
-        localStorage.setItem('blockedPeers', JSON.stringify(blockedPeers));
+      function resolveSubscription() {
+        if (!subscriptionWaiter || subscriptionWaiter.topic !== subscribedTopic) return;
+        clearTimeout(subscriptionWaitTimer);
+        const waiter = subscriptionWaiter;
+        subscriptionWaiter = null;
+        subscriptionWaitTimer = null;
+        waiter.resolve();
       }
-      alert('User reported and blocked.');
-      findNext();
-    }
 
-    function sendMsg() {
-      const input = document.getElementById('msgInput');
-      const txt = input.value.trim();
-      if (!txt || !dataConn) return;
-      dataConn.send(txt);
-      addMsg(txt, 'me');
-      input.value = '';
-    }
+      function rejectSubscription(message) {
+        if (!subscriptionWaiter) return;
+        clearTimeout(subscriptionWaitTimer);
+        const waiter = subscriptionWaiter;
+        subscriptionWaiter = null;
+        subscriptionWaitTimer = null;
+        waiter.reject(new Error(message));
+      }
 
-    function toggleMute() {
-      if (!localStream) return;
+      function startPublishing() {
+        if (publishTimer) return;
+        publishMyPeerId();
+        publishTimer = setInterval(publishMyPeerId, 1800);
+      }
+
+      function publishMyPeerId() {
+        if (!searching || !mqttClient || !mqttConnected || !myPeerId ||
+            subscribedTopic !== currentTopic) return;
+
+        try {
+          // MQTT carries only this temporary PeerJS ID; chat is sent over PeerJS.
+          mqttClient.publish(currentTopic, myPeerId, { qos: 0, retain: false });
+        } catch {
+          showAlert("Could not announce your temporary Peer ID. Matchmaking may be interrupted.");
+        }
+      }
+
+      function subscribeForSearch() {
+        if (!searching || !mqttClient || !mqttConnected || !currentTopic) return;
+        if (subscribedTopic === currentTopic) {
+          resolveSubscription();
+          startPublishing();
+          return;
+        }
+        if (subscriptionPendingTopic === currentTopic) return;
+
+        const topic = currentTopic;
+        subscriptionPendingTopic = topic;
+
+        mqttClient.subscribe(topic, { qos: 0 }, (error) => {
+          if (subscriptionPendingTopic === topic) subscriptionPendingTopic = "";
+
+          if (error) {
+            rejectSubscription("Could not subscribe to the matchmaking topic. Try again.");
+            showAlert("Could not subscribe to matchmaking. Check your connection and try again.", "error");
+            return;
+          }
+
+          if (!searching || currentTopic !== topic) {
+            try { mqttClient.unsubscribe(topic); } catch { /* Best effort cleanup. */ }
+            return;
+          }
+
+          subscribedTopic = topic;
+          resolveSubscription();
+          startPublishing();
+          setStatus(`Searching in #${cleanTopic(topicInput.value)}…`, "working");
+        });
+      }
+
+      function connectMqttForSearch(topic) {
+        currentTopic = topic;
+        subscribedTopic = "";
+
+        return new Promise((resolve, reject) => {
+          if (window.__impulseMqttLoadFailed || !window.mqtt ||
+              typeof window.mqtt.connect !== "function") {
+            reject(new Error(
+              "MQTT.js could not load. Check your connection or CDN access, then reload this page."
+            ));
+            return;
+          }
+
+          subscriptionWaiter = { topic, resolve, reject };
+          clearTimeout(subscriptionWaitTimer);
+          subscriptionWaitTimer = setTimeout(() => {
+            rejectSubscription("Matchmaking did not connect in time. Check your connection and retry.");
+          }, 18000);
+
+          if (!mqttClient) {
+            try {
+              const randomId = Math.random().toString(36).slice(2, 12);
+              mqttClient = window.mqtt.connect(BROKER_URL, {
+                clientId: `impulse_${randomId}`,
+                clean: true,
+                connectTimeout: 10000,
+                keepalive: 30,
+                reconnectPeriod: 3000,
+                protocolVersion: 4
+              });
+
+              mqttClient.on("connect", () => {
+                mqttConnected = true;
+                subscribedTopic = "";
+                subscriptionPendingTopic = "";
+                if (searching) subscribeForSearch();
+              });
+
+              mqttClient.on("reconnect", () => {
+                mqttConnected = false;
+                if (searching) {
+                  setStatus("Matchmaking reconnecting…", "working");
+                  showAlert("Matchmaking disconnected. Reconnecting; search may pause.");
+                }
+              });
+
+              mqttClient.on("offline", () => {
+                mqttConnected = false;
+                subscribedTopic = "";
+                subscriptionPendingTopic = "";
+                if (searching) {
+                  setStatus("Matchmaking offline; reconnecting…", "working");
+                  showAlert("Matchmaking is offline. Check your connection while it reconnects.");
+                }
+              });
+
+              mqttClient.on("close", () => {
+                mqttConnected = false;
+                subscribedTopic = "";
+                subscriptionPendingTopic = "";
+                if (searching) {
+                  setStatus("Matchmaking disconnected; reconnecting…", "working");
+                  showAlert("Matchmaking disconnected. Reconnecting; search may pause.");
+                }
+              });
+
+              mqttClient.on("error", () => {
+                if (searching) {
+                  showAlert("The matchmaking connection reported an error. It may reconnect automatically.");
+                }
+              });
+
+              mqttClient.on("message", (_topic, payload) => {
+                handleLobbyMessage(payload);
+              });
+            } catch {
+              mqttClient = null;
+              rejectSubscription("Could not start MQTT matchmaking. Reload the page and try again.");
+              return;
+            }
+          } else if (mqttConnected) {
+            subscribeForSearch();
+          }
+        });
+      }
+
+      function stopLobbyActivity() {
+        if (publishTimer) {
+          clearInterval(publishTimer);
+          publishTimer = null;
+        }
+
+        if (mqttClient && mqttConnected && subscribedTopic) {
+          const topic = subscribedTopic;
+          try { mqttClient.unsubscribe(topic); } catch { /* Best effort cleanup. */ }
+        }
+
+        subscribedTopic = "";
+        subscriptionPendingTopic = "";
+      }
+
+      function handleLobbyMessage(payload) {
+        if (!searching || !myPeerId || activeRemoteId) return;
+
+        const remoteId = String(payload || "");
+        if (!validPeerId(remoteId) || remoteId === myPeerId || blockedPeers.has(remoteId)) return;
+
+        const now = Date.now();
+        candidates.set(remoteId, now);
+
+        for (const [id, lastSeen] of candidates.entries()) {
+          if (now - lastSeen > 10000) candidates.delete(id);
+        }
+
+        // Deterministic single-dial rule: only the lexicographically greater ID dials.
+        if (myPeerId > remoteId) {
+          const lastAttempt = candidates.get(`attempt:${remoteId}`) || 0;
+          if (now - lastAttempt < 8000) return;
+          candidates.set(`attempt:${remoteId}`, now);
+
+          setTimeout(() => {
+            const lastSeen = candidates.get(remoteId) || 0;
+            if (!searching || activeRemoteId || blockedPeers.has(remoteId) ||
+                Date.now() - lastSeen > 10000 || myPeerId <= remoteId) return;
+            initiateMatch(remoteId);
+          }, Math.floor(Math.random() * 250));
+        }
+      }
+
+      function isAllowedIncoming(remoteId) {
+        return validPeerId(remoteId) &&
+          !blockedPeers.has(remoteId) &&
+          myPeerId &&
+          remoteId > myPeerId;
+      }
+
+      function lockMatch(remoteId) {
+        if (!remoteId || blockedPeers.has(remoteId)) return false;
+
+        if (activeRemoteId && activeRemoteId !== remoteId) return false;
+
+        activeRemoteId = remoteId;
+        searching = false;
+        setSearchingOverlay(false);
+        stopLobbyActivity();
+        clearAlert();
+        nextButton.disabled = false;
+        stopButton.disabled = false;
+        blockButton.disabled = false;
+        setStatus("Connecting to stranger…", "working");
+        updateControls();
+        return true;
+      }
+
+      function initiateMatch(remoteId) {
+        if (!searching || activeRemoteId || !peer || !localStream) return;
+        if (!(myPeerId > remoteId) || blockedPeers.has(remoteId)) return;
+        if (!lockMatch(remoteId)) return;
+
+        try {
+          const connection = peer.connect(remoteId, {
+            reliable: true,
+            serialization: "json"
+          });
+          attachDataConnection(connection, remoteId);
+
+          const call = peer.call(remoteId, localStream);
+          if (!call) {
+            failCurrentMatch("PeerJS could not start the video call. Tap Next Stranger to retry.");
+            return;
+          }
+          attachMediaCall(call, remoteId);
+        } catch {
+          failCurrentMatch("Could not start the PeerJS call. Check your connection and try again.");
+        }
+      }
+
+      function handleIncomingDataConnection(connection) {
+        const remoteId = connection && connection.peer;
+        if (!remoteId) {
+          try { connection.close(); } catch { /* Ignore invalid connection. */ }
+          return;
+        }
+
+        if (!activeRemoteId) {
+          if (!searching || !isAllowedIncoming(remoteId) || !lockMatch(remoteId)) {
+            try { connection.close(); } catch { /* Reject unexpected peer. */ }
+            return;
+          }
+        } else if (activeRemoteId !== remoteId) {
+          try { connection.close(); } catch { /* Reject second peer. */ }
+          return;
+        }
+
+        attachDataConnection(connection, remoteId);
+      }
+
+      function attachDataConnection(connection, remoteId) {
+        if (!connection || !remoteId) return;
+
+        if (activeRemoteId !== remoteId) {
+          try { connection.close(); } catch { /* Ignore stale connection. */ }
+          return;
+        }
+
+        if (dataConnection && dataConnection !== connection) {
+          try { connection.close(); } catch { /* Keep the first connection only. */ }
+          return;
+        }
+
+        dataConnection = connection;
+        updateControls();
+
+        connection.on("open", () => {
+          if (activeRemoteId !== remoteId || dataConnection !== connection) return;
+          updateControls();
+          setStatus("Connected to stranger", "good");
+          addChatMessage("Text chat connected.", "system");
+        });
+
+        connection.on("data", (data) => {
+          if (activeRemoteId !== remoteId || dataConnection !== connection) return;
+          if (!data || typeof data !== "object" || data.type !== "chat" ||
+              typeof data.text !== "string") return;
+          if (data.text.length > MESSAGE_LIMIT) return;
+          addChatMessage(data.text, "theirs");
+        });
+
+        connection.on("close", () => {
+          if (activeRemoteId !== remoteId || dataConnection !== connection) return;
+          failCurrentMatch("The stranger disconnected. Tap Next Stranger to search again.");
+        });
+
+        connection.on("error", () => {
+          if (activeRemoteId !== remoteId || dataConnection !== connection) return;
+          failCurrentMatch("The text connection failed. Tap Next Stranger to search again.");
+        });
+      }
+
+      function handleIncomingCall(call) {
+        const remoteId = call && call.peer;
+        if (!remoteId) {
+          try { call.close(); } catch { /* Ignore invalid call. */ }
+          return;
+        }
+
+        if (!activeRemoteId) {
+          if (!searching || !isAllowedIncoming(remoteId) || !lockMatch(remoteId)) {
+            try { call.close(); } catch { /* Reject unexpected peer. */ }
+            return;
+          }
+        } else if (activeRemoteId !== remoteId) {
+          try { call.close(); } catch { /* Reject second peer. */ }
+          return;
+        }
+
+        if (!localStream) {
+          try { call.close(); } catch { /* No local media to answer with. */ }
+          failCurrentMatch("Your camera or microphone is unavailable. Tap Next Stranger and allow access.");
+          return;
+        }
+
+        try {
+          attachMediaCall(call, remoteId);
+          call.answer(localStream);
+        } catch {
+          failCurrentMatch("Could not answer the PeerJS video call. Check device permissions and retry.");
+        }
+      }
+
+      function attachMediaCall(call, remoteId) {
+        if (!call || activeRemoteId !== remoteId) {
+          try { call && call.close(); } catch { /* Ignore stale call. */ }
+          return;
+        }
+
+        if (mediaCall && mediaCall !== call) {
+          try { call.close(); } catch { /* Keep the current call only. */ }
+          return;
+        }
+
+        mediaCall = call;
+
+        call.on("stream", (stream) => {
+          if (activeRemoteId !== remoteId || mediaCall !== call) return;
+          remoteVideo.srcObject = stream;
+          remotePlaceholder.hidden = true;
+          try { remoteVideo.play(); } catch { /* Browser may defer playback. */ }
+          setStatus("Video connected", "good");
+        });
+
+        call.on("close", () => {
+          if (activeRemoteId !== remoteId || mediaCall !== call) return;
+          failCurrentMatch("The video call ended. Tap Next Stranger to search again.");
+        });
+
+        call.on("error", () => {
+          if (activeRemoteId !== remoteId || mediaCall !== call) return;
+          failCurrentMatch("The PeerJS video call failed. Check your connection and try another match.");
+        });
+      }
+
+      function clearCurrentMatch() {
+        const oldData = dataConnection;
+        const oldCall = mediaCall;
+
+        activeRemoteId = null;
+        dataConnection = null;
+        mediaCall = null;
+
+        if (oldData) {
+          try { oldData.close(); } catch { /* Best effort teardown. */ }
+        }
+        if (oldCall) {
+          try { oldCall.close(); } catch { /* Best effort teardown. */ }
+        }
+
+        remoteVideo.srcObject = null;
+        remotePlaceholder.hidden = false;
+        updateControls();
+      }
+
+      function failCurrentMatch(message) {
+        if (!activeRemoteId) return;
+        searching = false;
+        setSearchingOverlay(false);
+        stopLobbyActivity();
+        clearCurrentMatch();
+        nextButton.disabled = !accepted;
+        setStatus("Disconnected", "error");
+        showAlert(message, "error");
+      }
+
+      function addChatMessage(text, kind) {
+        if (chatEmpty.isConnected) chatEmpty.remove();
+
+        const item = document.createElement("div");
+        item.className = "chat-message";
+        if (kind === "mine") item.classList.add("mine");
+        if (kind === "system") item.classList.add("system");
+
+        // Deliberately render as plain text; never interpret message content as HTML.
+        item.textContent = text;
+        chatLog.appendChild(item);
+
+        while (chatLog.children.length > 120) {
+          chatLog.removeChild(chatLog.firstElementChild);
+        }
+
+        chatLog.scrollTop = chatLog.scrollHeight;
+      }
+
+      function resetChat() {
+        chatLog.replaceChildren();
+        chatLog.appendChild(chatEmpty);
+      }
+
+      async function beginSearch() {
+        if (!accepted || searching) return;
+
+        clearAlert();
+        resetChat();
+        candidates.clear();
+        searching = true;
+        sessionActive = true;
+        setSearchingOverlay(true);
+        updateTopicUI();
+        setStatus("Preparing camera and matchmaking…", "working");
+        updateControls();
+
+        const topic = TOPIC_PREFIX + currentCleanTopic();
+        currentTopic = topic;
+
+        try {
+          if (!localStream) await acquireMedia();
+          if (!searching) return;
+
+          await ensurePeer();
+          if (!searching) return;
+
+          setStatus("Connecting to matchmaking…", "working");
+          await connectMqttForSearch(topic);
+          if (!searching) return;
+
+          startPublishing();
+          setStatus(`Searching in #${currentCleanTopic()}…`, "working");
+        } catch (error) {
+          if (activeRemoteId) return;
+          searching = false;
+          setSearchingOverlay(false);
+          stopLobbyActivity();
+          nextButton.disabled = !accepted;
+          setStatus("Ready to try again", "error");
+          showAlert(error && error.message ? error.message :
+            "Could not start matchmaking. Check your connection and try again.", "error");
+        } finally {
+          updateControls();
+        }
+      }
+
+      function stopSession() {
+        searching = false;
+        setSearchingOverlay(false);
+        stopLobbyActivity();
+        rejectSubscription("Search stopped.");
+        clearCurrentMatch();
+
+        if (mqttClient) {
+          const oldClient = mqttClient;
+          mqttClient = null;
+          mqttConnected = false;
+          try { oldClient.end(true); } catch { /* Best effort teardown. */ }
+        }
+
+        if (peer) {
+          const oldPeer = peer;
+          peer = null;
+          peerReadyPromise = null;
+          myPeerId = "";
+          setPeerLabel();
+          try { oldPeer.destroy(); } catch { /* Best effort teardown. */ }
+        }
+
+        if (localStream) {
+          localStream.getTracks().forEach((track) => {
+            try { track.stop(); } catch { /* Best effort device cleanup. */ }
+          });
+          localStream = null;
+        }
+
+        localVideo.srcObject = null;
+        localPlaceholder.hidden = false;
+        sessionActive = false;
+        currentTopic = "";
+        subscribedTopic = "";
+        subscriptionPendingTopic = "";
+        candidates.clear();
+        resetChat();
+        clearAlert();
+        setStatus("Stopped", "good");
+        updateControls();
+      }
+
+      function toggleTrack(kind) {
+        if (!localStream) return;
+        const tracks = kind === "audio"
+          ? localStream.getAudioTracks()
+          : localStream.getVideoTracks();
+
+        if (!tracks.length) return;
+        const nextEnabled = !tracks[0].enabled;
+        tracks.forEach((track) => { track.enabled = nextEnabled; });
+        updateControls();
+      }
+
+      function blockCurrentPeer() {
+        if (!activeRemoteId) return;
+
+        const peerId = activeRemoteId;
+        const stored = saveBlockedPeer(peerId);
+        searching = false;
+        setSearchingOverlay(false);
+        stopLobbyActivity();
+        clearCurrentMatch();
+
+        if (stored) {
+          showAlert("Peer blocked in this browser only. Searching for another person…", "good");
+        } else {
+          showAlert(
+            "Disconnected, but this browser could not save the local block. Check browser storage settings.",
+            "error"
+          );
+        }
+
+        setStatus("Searching for another person…", "working");
+        beginSearch();
+      }
+
+      consentCheck.addEventListener("change", () => {
+        acceptButton.disabled = !consentCheck.checked;
+        if (!consentCheck.checked) setGateError("");
+      });
+
+      acceptButton.addEventListener("click", async () => {
+        if (!consentCheck.checked) {
+          setGateError("Confirm the 18+ self-attestation and rules to continue.");
+          return;
+        }
+
+        acceptButton.disabled = true;
+        setGateError("");
+
+        try {
+          await acquireMedia();
+          accepted = true;
+          consentGate.hidden = true;
+          setStatus("Ready — choose a topic and search", "good");
+          clearAlert();
+          updateControls();
+        } catch (error) {
+          setGateError(error && error.message ? error.message :
+            "Could not start camera and microphone. Check permissions and try again.");
+          acceptButton.disabled = !consentCheck.checked;
+        }
+      });
+
+      nextButton.addEventListener("click", () => {
+        if (activeRemoteId) clearCurrentMatch();
+        beginSearch();
+      });
+
+      stopButton.addEventListener("click", stopSession);
+      micButton.addEventListener("click", () => toggleTrack("audio"));
+      camButton.addEventListener("click", () => toggleTrack("video"));
+      blockButton.addEventListener("click", blockCurrentPeer);
+
+      chatInput.addEventListener("input", () => {
+        charCount.textContent = `${chatInput.value.length} / ${MESSAGE_LIMIT}`;
+      });
+
+      chatForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+
+        if (!dataConnection || !dataConnection.open || !activeRemoteId) return;
+
+        const text = chatInput.value.slice(0, MESSAGE_LIMIT);
+        if (!text.trim()) return;
+
+        try {
+          dataConnection.send({ type: "chat", text });
+          addChatMessage(text, "mine");
+          chatInput.value = "";
+          charCount.textContent = `0 / ${MESSAGE_LIMIT}`;
+        } catch {
+          showAlert("Message could not be sent. The text connection may have ended.", "error");
+        }
+      });
+
+      topicInput.addEventListener("input", () => {
+        updateTopicUI();
+
+        if (searching) {
+          searching = false;
+          setSearchingOverlay(false);
+          stopLobbyActivity();
+          rejectSubscription("Topic changed.");
+          nextButton.disabled = !accepted;
+          setStatus("Topic changed — tap Next Stranger to search again", "working");
+          showAlert("Search stopped because the topic changed. Tap Next Stranger to search in the new topic.");
+        }
+      });
+
+      document.querySelectorAll(".pill").forEach((button) => {
+        button.addEventListener("click", () => {
+          topicInput.value = button.dataset.topic;
+          updateTopicUI();
+
+          if (searching) {
+            searching = false;
+            setSearchingOverlay(false);
+            stopLobbyActivity();
+            rejectSubscription("Topic changed.");
+            nextButton.disabled = !accepted;
+            setStatus("Topic changed — tap Next Stranger to search again", "working");
+            showAlert("Search stopped because the topic changed. Tap Next Stranger to search in the new topic.");
+          }
+        });
+      });
+
+      window.addEventListener("beforeunload", () => {
+        searching = false;
+        stopLobbyActivity();
+
+        if (mqttClient) {
+          try { mqttClient.end(true); } catch { /* Best effort unload cleanup. */ }
+        }
+        if (peer) {
+          try { peer.destroy(); } catch { /* Best effort unload cleanup. */ }
+        }
+        if (localStream) {
+          localStream.getTracks().forEach((track) => {
+            try { track.stop(); } catch { /* Best effort device cleanup. */ }
+          });
+        }
+      });
+
+      updateTopicUI();
+      updateControls();
+    })();
+  </script>
+
+  <!-- PASTE ADSTERRA SOCIAL BAR SCRIPT HERE -->
+</body>
+</html>
