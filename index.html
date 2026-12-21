@@ -52,12 +52,22 @@
       border: 1px solid #38bdf8;
       border-radius: 10px;
     }
+    .welcome-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.5);
+      justify-content: center;
+      align-items: center;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <h1>PulseChat</h1>
-    <div class="welcome-modal" style="display: block; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center;">
+    <div class="welcome-modal">
       <div style="background-color: #1a1d23; padding: 20px; border: 1px solid #38bdf8; border-radius: 10px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);">
         <h2>Community Guidelines</h2>
         <p>Friendly hangout rules: no nudity or harassment.</p>
@@ -65,8 +75,8 @@
       </div>
     </div>
     <div class="video-container">
-      <video id="stranger-video" width="400" height="300"></video>
-      <video id="local-video" width="400" height="300"></video>
+      <video id="stranger-video" width="400" height="300" autoplay playsinline></video>
+      <video id="local-video" width="400" height="300" autoplay playsinline muted></video>
     </div>
     <div class="live-chat-badge" id="live-chat-badge">Ready</div>
     <div class="interest-topic-tag">
@@ -91,10 +101,12 @@
     let currentPartner;
     let blockedSet = new Set();
     let textChatLog = document.getElementById('text-chat-log');
+    let localStream;
 
     function startVideoChat() {
       navigator.mediaDevices.getUserMedia({ video: true, audio: true })
         .then(stream => {
+          localStream = stream;
           document.getElementById('local-video').srcObject = stream;
           document.querySelector('.welcome-modal').style.display = 'none';
           connectToMQTT();
@@ -113,7 +125,19 @@
       mqttClient.on('message', (topic, message) => {
         console.log(`Received message on topic ${topic}: ${message}`);
         if (topic === `pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`) {
-          findNextPartner();
+          const data = JSON.parse(message);
+          if (data.type === 'seek') {
+            if (peer.id > data.id) {
+              const call = peer.call(data.id, localStream);
+              call.on('stream', stream => {
+                document.getElementById('stranger-video').srcObject = stream;
+              });
+              const conn = peer.connect(data.id);
+              conn.on('data', message => {
+                textChatLog.innerHTML += `<p>Partner: ${message}</p>`;
+              });
+            }
+          }
         }
       });
     }
@@ -122,18 +146,17 @@
       const topic = `pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`;
       mqttClient.subscribe(topic);
       console.log(`Joined topic ${topic}`);
+      findNextPartner();
     }
 
     function findNextPartner() {
-      if (currentPartner) {
-        peer.disconnect(currentPartner);
-      }
-      mqttClient.publish(`pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`, 'find-partner');
-      document.getElementById('live-chat-badge').innerText = 'Searching...';
+      const topic = `pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`;
+      mqttClient.publish(topic, JSON.stringify({ type: 'seek', id: peer.id }));
+      setTimeout(findNextPartner, 1500);
     }
 
     function muteUnmuteMic() {
-      const audioTracks = document.getElementById('local-video').srcObject.getAudioTracks();
+      const audioTracks = localStream.getAudioTracks();
       if (audioTracks[0].enabled) {
         audioTracks[0].enabled = false;
       } else {
@@ -142,7 +165,7 @@
     }
 
     function cameraOnOff() {
-      const videoTracks = document.getElementById('local-video').srcObject.getVideoTracks();
+      const videoTracks = localStream.getVideoTracks();
       if (videoTracks[0].enabled) {
         videoTracks[0].enabled = false;
       } else {
@@ -159,9 +182,10 @@
 
     function sendTextMessage() {
       const message = document.getElementById('text-chat-input').value;
-      if (currentPartner) {
-        peer.send(currentPartner, message);
-      }
+      const conn = peer.connect(currentPartner);
+      conn.on('open', () => {
+        conn.send(message);
+      });
       textChatLog.innerHTML += `<p>You: ${message}</p>`;
       document.getElementById('text-chat-input').value = '';
     }
@@ -170,26 +194,16 @@
       console.log('Connected to peer');
       connection.on('data', data => {
         console.log(`Received data from peer: ${data}`);
-        if (data.type === 'text') {
-          textChatLog.innerHTML += `<p>Partner: ${data.message}</p>`;
-        }
+        textChatLog.innerHTML += `<p>Partner: ${data}</p>`;
       });
     });
 
     peer.on('call', call => {
       console.log('Received call from peer');
-      call.answer(document.getElementById('local-video').srcObject);
+      call.answer(localStream);
       call.on('stream', stream => {
         document.getElementById('stranger-video').srcObject = stream;
       });
-      currentPartner = call.peer;
-      document.getElementById('live-chat-badge').innerText = 'Live Chat';
-    });
-
-    peer.on('disconnect', () => {
-      console.log('Disconnected from peer');
-      currentPartner = null;
-      document.getElementById('live-chat-badge').innerText = 'Ready';
     });
   </script>
   <!-- ADSTERRA SCRIPT HERE -->
