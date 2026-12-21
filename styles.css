@@ -4,6 +4,7 @@
   --surface: #19111f;
   --surface-2: #21162a;
   --line: rgba(242, 225, 255, .14);
+  --line-strong: rgba(242, 225, 255, .24);
   --text: #f6effa;
   --muted: #b8aabe;
   --muted-2: #8c7b94;
@@ -1351,9 +1352,7 @@ button {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  * {
     scroll-behavior: auto !important;
     animation-duration: .01ms !important;
     animation-iteration-count: 1 !important;
