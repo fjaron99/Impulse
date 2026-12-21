@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PulseChat</title>
+  <script src="https://unpkg.com/peerjs@1.3.2/dist/peerjs.min.js"></script>
+  <script src="https://unpkg.com/mqtt@4.2.0/dist/mqtt.min.js"></script>
+  <style>
+    body {
+      background-color: #0b0e14;
+      color: #fff;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      max-width: 800px;
+      margin: 40px auto;
+      padding: 20px;
+      background-color: #1a1d23;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+    }
+    .video-container {
+      display: flex;
+      justify-content: space-between;
+    }
+    video {
+      width: 45%;
+      height: 300px;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+    }
+    .live-chat-badge {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background-color: #38bdf8;
+      color: #fff;
+      padding: 5px 10px;
+      border-radius: 10px;
+    }
+    .interest-topic-tag {
+      margin-bottom: 20px;
+    }
+    .action-buttons {
+      margin-top: 20px;
+    }
+    .live-text-chat-box {
+      margin-top: 20px;
+      padding: 10px;
+      border: 1px solid #38bdf8;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>PulseChat</h1>
+    <div class="welcome-modal" style="display: block; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0, 0, 0, 0.5); display: flex; justify-content: center; align-items: center;">
+      <div style="background-color: #1a1d23; padding: 20px; border: 1px solid #38bdf8; border-radius: 10px; box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);">
+        <h2>Community Guidelines</h2>
+        <p>Friendly hangout rules: no nudity or harassment.</p>
+        <button onclick="startVideoChat()">I Agree — Start Video Chat</button>
+      </div>
+    </div>
+    <div class="video-container">
+      <video id="stranger-video" width="400" height="300"></video>
+      <video id="local-video" width="400" height="300"></video>
+    </div>
+    <div class="live-chat-badge" id="live-chat-badge">Ready</div>
+    <div class="interest-topic-tag">
+      <input type="text" id="topic-tag" value="#chill" placeholder="#chill">
+      <button onclick="joinTopic()">Join Topic</button>
+    </div>
+    <div class="action-buttons">
+      <button onclick="findNextPartner()">Find / Next Partner</button>
+      <button onclick="muteUnmuteMic()">Mute / Unmute Mic</button>
+      <button onclick="cameraOnOff()">Camera On / Off</button>
+      <button onclick="blockReport()">Block / Report</button>
+    </div>
+    <div class="live-text-chat-box" id="live-text-chat-box">
+      <input type="text" id="text-chat-input" placeholder="Type a message...">
+      <button onclick="sendTextMessage()">Send</button>
+      <div id="text-chat-log"></div>
+    </div>
+  </div>
+  <script>
+    let peer = new Peer();
+    let mqttClient;
+    let currentPartner;
+    let blockedSet = new Set();
+    let textChatLog = document.getElementById('text-chat-log');
+
+    function startVideoChat() {
+      navigator.mediaDevices.getUserMedia({ video: true, audio: true })
+        .then(stream => {
+          document.getElementById('local-video').srcObject = stream;
+          document.querySelector('.welcome-modal').style.display = 'none';
+          connectToMQTT();
+        })
+        .catch(error => {
+          console.error('Error getting user media:', error);
+        });
+    }
+
+    function connectToMQTT() {
+      mqttClient = mqtt.connect('wss://broker.emqx.io:8084/mqtt');
+      mqttClient.on('connect', () => {
+        console.log('Connected to MQTT broker');
+        joinTopic();
+      });
+      mqttClient.on('message', (topic, message) => {
+        console.log(`Received message on topic ${topic}: ${message}`);
+        if (topic === `pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`) {
+          findNextPartner();
+        }
+      });
+    }
+
+    function joinTopic() {
+      const topic = `pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`;
+      mqttClient.subscribe(topic);
+      console.log(`Joined topic ${topic}`);
+    }
+
+    function findNextPartner() {
+      if (currentPartner) {
+        peer.disconnect(currentPartner);
+      }
+      mqttClient.publish(`pulsechat/v1/lobby/${document.getElementById('topic-tag').value}`, 'find-partner');
+      document.getElementById('live-chat-badge').innerText = 'Searching...';
+    }
+
+    function muteUnmuteMic() {
+      const audioTracks = document.getElementById('local-video').srcObject.getAudioTracks();
+      if (audioTracks[0].enabled) {
+        audioTracks[0].enabled = false;
+      } else {
+        audioTracks[0].enabled = true;
+      }
+    }
+
+    function cameraOnOff() {
+      const videoTracks = document.getElementById('local-video').srcObject.getVideoTracks();
+      if (videoTracks[0].enabled) {
+        videoTracks[0].enabled = false;
+      } else {
+        videoTracks[0].enabled = true;
+      }
+    }
+
+    function blockReport() {
+      if (currentPartner) {
+        blockedSet.add(currentPartner);
+        findNextPartner();
+      }
+    }
+
+    function sendTextMessage() {
+      const message = document.getElementById('text-chat-input').value;
+      if (currentPartner) {
+        peer.send(currentPartner, message);
+      }
+      textChatLog.innerHTML += `<p>You: ${message}</p>`;
+      document.getElementById('text-chat-input').value = '';
+    }
+
+    peer.on('connection', connection => {
+      console.log('Connected to peer');
+      connection.on('data', data => {
+        console.log(`Received data from peer: ${data}`);
+        if (data.type === 'text') {
+          textChatLog.innerHTML += `<p>Partner: ${data.message}</p>`;
+        }
+      });
+    });
+
+    peer.on('call', call => {
+      console.log('Received call from peer');
+      call.answer(document.getElementById('local-video').srcObject);
+      call.on('stream', stream => {
+        document.getElementById('stranger-video').srcObject = stream;
+      });
+      currentPartner = call.peer;
+      document.getElementById('live-chat-badge').innerText = 'Live Chat';
+    });
+
+    peer.on('disconnect', () => {
+      console.log('Disconnected from peer');
+      currentPartner = null;
+      document.getElementById('live-chat-badge').innerText = 'Ready';
+    });
+  </script>
+  <!-- ADSTERRA SCRIPT HERE -->
+</body>
+</html>
