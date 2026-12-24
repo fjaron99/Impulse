@@ -10,6 +10,7 @@
   <script>
     document.documentElement.classList.add("js");
   </script>
+  <link rel="stylesheet" href="./ads.css">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -296,6 +297,11 @@
         if (!themeNames[theme]) return;
 
         document.documentElement.dataset.theme = theme;
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set("theme", theme);
+          window.history.replaceState(null, "", url);
+        } catch { /* Theme preview still works without URL updates. */ }
 
         cards.forEach((card) => {
           const selected = card.dataset.themeCard === theme;
@@ -310,6 +316,9 @@
         previewStatus.textContent =
           `Preview selected: ${themeNames[theme]}. This changes the page accent only.`;
       }
+
+      const initialTheme = new URLSearchParams(window.location.search).get("theme");
+      if (Object.hasOwn(themeNames, initialTheme)) selectTheme(initialTheme);
 
       buttons.forEach((button) => {
         button.addEventListener("click", () => {
@@ -355,5 +364,8 @@
       });
     })();
   </script>
+  <section data-ad-placement hidden aria-label="Advertisement"></section>
+  <script src="./ads-config.js"></script>
+  <script src="./ads.js"></script>
 </body>
 </html>
