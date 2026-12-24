@@ -2,3 +2,20 @@
 [data-ad-placement]{width:min(100% - 2rem,970px);margin:3rem auto 1.5rem;text-align:center;clear:both}
 [data-ad-placement]>p{font:600 12px/1.5 system-ui,sans-serif;letter-spacing:.04em;opacity:.75}
 [data-ad-placement] .adsbygoogle{display:block}
+
+/* First-party project promotions */
+.project-promos{box-sizing:border-box;max-width:960px;margin:clamp(28px,5vw,64px) auto 24px;padding:20px clamp(14px,3vw,26px);text-align:left;color:#edf3fa;background:#152033;border:1px solid #35455e;border-radius:18px;font:400 15px/1.5 system-ui,sans-serif}
+.project-promos *{box-sizing:border-box}
+.project-promos .pp-kicker{margin:0 0 3px;color:#8ce8d5;font-size:11px;letter-spacing:.14em;font-weight:800;text-transform:uppercase}
+.project-promos .pp-title{margin:0 0 14px;color:#f5f8fc;font:750 clamp(19px,3vw,25px)/1.25 system-ui,sans-serif}
+.project-promos .pp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.project-promos .pp-card{display:flex;gap:12px;align-items:flex-start;min-width:0;padding:14px;color:#edf3fa;text-decoration:none;background:#1e2b40;border:1px solid #40516b;border-radius:12px}
+.project-promos .pp-card:hover,.project-promos .pp-card:focus-visible{border-color:#8ce8d5;outline:2px solid #8ce8d5;outline-offset:2px}
+.project-promos .pp-mark{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:11px;color:#102137;background:linear-gradient(145deg,#8ce8d5,#7eaeff);font:850 15px/1 system-ui,sans-serif}
+.project-promos .pp-mark--impulse{background:linear-gradient(145deg,#f49bdf,#a88dff)}
+.project-promos .pp-mark--gamer,.project-promos .pp-mark--arcade{background:linear-gradient(145deg,#ffe394,#ff987d)}
+.project-promos .pp-copy{display:block;min-width:0}
+.project-promos .pp-name{display:block;color:#fff;font-weight:750}
+.project-promos .pp-tag{display:block;color:#a9c3df;font-size:11px;font-weight:700;letter-spacing:.05em}
+.project-promos .pp-text{display:block;margin-top:4px;color:#c9d6e7;font-size:13px}
+.project-promos .pp-note{margin:12px 0 0;color:#a9b9ce;font-size:12px}
