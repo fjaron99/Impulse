@@ -16,13 +16,32 @@ function environment(config) {
   vm.runInNewContext(code,{window,document});
   return {window,container,events,scripts};
 }
-test("ads stay off without valid IDs and consent",()=>{
+function consent(e) {
+  e.window.siteAdsConsentReady=true;
+  e.events["site-ads-consent-ready"]();
+}
+test("no request before consent or when disabled",()=>{
   const e=environment({enabled:true,publisherId:"ca-pub-1234567890123456",slot:"1234567890"});
   assert.equal(e.scripts.length,0);
-  e.window.siteAdsConsentReady=true;e.events["site-ads-consent-ready"]();
-  assert.equal(e.scripts.length,1);assert.equal(e.container.hidden,false);
-  e.events["site-ads-consent-ready"]();assert.equal(e.scripts.length,1);
-  const bad=environment({enabled:true,publisherId:"invalid",slot:"1234567890"});
-  bad.window.siteAdsConsentReady=true;bad.events["site-ads-consent-ready"]();
-  assert.equal(bad.scripts.length,0);
+  consent(e);
+  assert.equal(e.scripts.length,1);
+  assert.match(e.scripts[0].src,/googlesyndication/);
+  assert.equal(e.container.hidden,false);
+  consent(e);
+  assert.equal(e.scripts.length,1);
+  const off=environment({enabled:false,provider:"ethicalads",publisherId:"example"});
+  consent(off);assert.equal(off.scripts.length,0);
+});
+test("EthicalAds uses its own placement and rejects invalid configuration",()=>{
+  const e=environment({enabled:true,provider:"ethicalads",publisherId:"example-site"});
+  consent(e);
+  assert.equal(e.scripts[0].src,"https://media.ethicalads.io/media/client/ethicalads.min.js");
+  assert.equal(e.container.children[1].dataset.eaPublisher,"example-site");
+  for(const config of [
+    {enabled:true,provider:"unknown",publisherId:"example"},
+    {enabled:true,provider:"ethicalads",publisherId:"bad<script>"},
+    {enabled:true,provider:"adsense",publisherId:"ca-pub-1234567890123456",slot:"invalid"}
+  ]) {
+    const bad=environment(config);consent(bad);assert.equal(bad.scripts.length,0);
+  }
 });
