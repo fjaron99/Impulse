@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#100916">
+  <title>Private Video Chat — Impulse</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./video-chat.css">
+  <link rel="stylesheet" href="./games.css">
+  <script src="./board-games.js" defer></script>
+  <script src="./party-games.js" defer></script>
+  <script src="./games.js" defer></script>
+  <script src="./game-ui.js" defer></script>
+  <script src="./match-client.js" defer></script>
+  <script src="./video-chat.js" defer></script>
+</head>
+<body>
+  <main class="video-chat">
+    <header class="call-header">
+      <a class="call-brand" href="./index.html" id="homeLink" aria-label="Impulse home">
+        <span class="call-brand-mark" aria-hidden="true">I</span>
+        <span><strong class="call-title">Impulse</strong><small class="call-subtitle">Private video chat</small></span>
+      </a>
+      <span class="call-status" id="callStatus" role="status" aria-live="polite">Ready</span>
+    </header>
+    <div class="call-layout">
+      <section class="call-main" aria-label="Video call">
+        <div class="call-stage">
+          <div class="participant">
+            <video id="localVideo" autoplay playsinline muted hidden></video>
+            <span class="participant-avatar" id="localPlaceholder" aria-hidden="true">You</span>
+            <span class="participant-name">You</span>
+          </div>
+          <div class="participant">
+            <video id="remoteVideo" autoplay playsinline hidden></video>
+            <span class="participant-avatar" id="remotePlaceholder" aria-hidden="true">Guest</span>
+            <span class="participant-name">Guest</span>
+          </div>
+        </div>
+        <div class="call-controls">
+          <button class="control-button" id="micButton" type="button" aria-pressed="false" disabled>Mute microphone</button>
+          <button class="control-button" id="cameraButton" type="button" aria-pressed="false" disabled>Turn camera off</button>
+          <button class="control-button" id="shareButton" type="button" aria-pressed="false" disabled>Share screen</button>
+          <button class="control-button is-danger" id="blockButton" type="button" disabled>End and block connection</button>
+          <button class="control-button" id="audioButton" type="button" hidden>Enable guest audio</button>
+          <button class="control-button is-danger" id="endButton" type="button" disabled>End / cancel</button>
+        </div>
+        <p class="sharing-note">Screen sharing asks you to select a surface. Check it for private information before sharing.</p>
+        <section class="games-panel" aria-labelledby="gamesTitle">
+          <h2 id="gamesTitle">Play together</h2>
+          <p>Invite your guest to a game while your call stays connected.</p>
+          <div class="game-toolbar">
+            <label for="gameSelect">Game</label>
+            <select id="gameSelect" disabled>
+              <option value="ttt">Tic-tac-toe</option>
+              <option value="c4">Connect Four</option>
+              <option value="chess">Chess</option>
+              <option value="checkers">Checkers</option>
+              <option value="questions">20 Questions</option>
+              <option value="truth">Truth or Dare</option>
+              <option value="bottle">Spin the Bottle</option>
+            </select>
+            <button class="control-button" id="gameInvite" type="button" disabled>Invite to game</button>
+            <button class="control-button" id="gameAccept" type="button" hidden>Accept</button>
+            <button class="control-button" id="gameDecline" type="button" hidden>Decline</button>
+            <button class="control-button" id="gameCancel" type="button" hidden>Cancel invite</button>
+            <button class="control-button" id="gameQuit" type="button" hidden>End game</button>
+          </div>
+          <p id="gameStatus" role="status" aria-live="polite">Connect to a guest to play.</p>
+          <p id="gameNotice" role="status" aria-live="polite"></p>
+          <label id="promotionChoice" hidden>Promote pawn to
+            <select id="promotionSelect">
+              <option value="5">Queen</option><option value="4">Rook</option>
+              <option value="3">Bishop</option><option value="2">Knight</option>
+            </select>
+          </label>
+          <div id="gameBoard" tabindex="-1" aria-label="Game board" hidden></div>
+          <div id="gameActions" class="game-actions" hidden></div>
+          <div id="gameHistory" class="game-history" aria-label="Game history" hidden></div>
+          <p class="sharing-note">Party prompts are optional. Either player can pass or end the game.</p>
+        </section>
+      </section>
+      <aside class="chat-panel" aria-label="Connection and messages">
+        <section class="connection-panel">
+          <h1>Connect privately</h1>
+          <p>Exchange codes with someone you trust using another app. Both people must open this page.</p>
+          <label class="stun-choice"><input type="checkbox" id="useStun"> Allow Google’s public STUN service to help connect across networks</label>
+          <p class="privacy-note">STUN receives your network IP. Your peer may also see your IP. Some networks need a relay, which beta matching can use when the operator provides one. Codes contain connection details. Share them privately.</p>
+          <button class="control-button primary-action" id="createButton" type="button">Create invitation</button>
+          <label for="joinCode">Invitation received</label>
+          <textarea id="joinCode" rows="3" maxlength="131072" placeholder="Paste the invitation code"></textarea>
+          <button class="control-button" id="joinButton" type="button">Join invitation</button>
+          <div id="outgoingPanel" hidden>
+            <label for="outgoingCode" id="outgoingLabel">Code to share privately</label>
+            <textarea id="outgoingCode" rows="3" readonly></textarea>
+            <button class="control-button" id="copyButton" type="button">Copy code</button>
+          </div>
+          <div id="answerPanel" hidden>
+            <label for="answerCode">Guest’s reply code</label>
+            <textarea id="answerCode" rows="3" maxlength="131072" placeholder="Paste the reply code"></textarea>
+            <button class="control-button" id="answerButton" type="button">Connect guest</button>
+          </div>
+          <p class="connection-help" id="connectionHelp" role="status" aria-live="polite">Camera and microphone are requested only when you create or join.</p>
+        </section>
+        <section class="connection-panel" id="matchPanel" aria-label="Invitation-only matching" hidden>
+          <h2>Beta matching</h2>
+          <p>Use a personal beta invitation to meet another opted-in participant. The server receives connection details and any report you submit.</p>
+          <label for="betaInvite">Beta invitation code</label>
+          <input id="betaInvite" type="password" maxlength="128" autocomplete="off">
+          <label class="stun-choice"><input id="matchConsent" type="checkbox"> I agree to meet an unknown participant and share connection details with the matching server.</label>
+          <label class="stun-choice" id="relayChoice" hidden><input id="useRelay" type="checkbox"> Allow the operator's relay if a direct connection fails. It receives network metadata.</label>
+          <button class="control-button primary-action" id="matchJoin" type="button">Join beta matching</button>
+          <button class="control-button" id="matchCancel" type="button" hidden>Leave matching</button>
+          <p id="matchStatus" role="status" aria-live="polite">Matching is off until you join.</p>
+          <form id="matchReportForm" hidden>
+            <label for="matchReportCategory">Report and end match</label>
+            <select id="matchReportCategory">
+              <option>Unwanted behavior</option><option>Harassment</option>
+              <option>Privacy concern</option><option>Connection problem</option><option>Other</option>
+            </select>
+            <label for="matchReportNote">Optional note for the operator</label>
+            <textarea id="matchReportNote" rows="3" maxlength="500" placeholder="Do not include private information."></textarea>
+            <button class="control-button is-danger" type="submit">Send report and block match</button>
+          </form>
+        </section>
+        <section class="safety-panel" aria-label="Safety tools">
+          <h2>Safety tools</h2>
+          <p>Blocking stops this connection and rejects its key in this tab. A new connection can use a new key.</p>
+          <button class="control-button" id="clearBlocksButton" type="button" disabled>Forget blocked connections</button>
+          <details>
+            <summary>Save a private safety note</summary>
+            <p>The note downloads to your device. No messages, media, or connection codes are included automatically. Beta matches also offer a separate report form.</p>
+            <form id="safetyForm">
+              <label for="safetyCategory">Category</label>
+              <select id="safetyCategory">
+                <option>Unwanted behavior</option>
+                <option>Harassment</option>
+                <option>Privacy concern</option>
+                <option>Connection problem</option>
+                <option>Other</option>
+              </select>
+              <label for="safetyNote">Optional note</label>
+              <textarea id="safetyNote" rows="3" maxlength="1000" placeholder="Avoid including private details."></textarea>
+              <button class="control-button" type="submit">Download note</button>
+            </form>
+          </details>
+        </section>
+        <section class="message-panel" aria-label="Private messages">
+          <h2>Call messages</h2>
+          <div class="chat-messages" id="messages" role="log" aria-live="polite" aria-label="Messages"></div>
+          <form id="messageForm" class="message-form">
+            <label class="visually-hidden" for="messageInput">Message</label>
+            <input class="chat-input" id="messageInput" maxlength="1000" autocomplete="off" placeholder="Message guest" disabled>
+            <button class="chat-send" id="sendButton" type="submit" disabled>Send</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+    <footer class="call-footer">Peer-to-peer call · No recording</footer>
+  </main>
+</body>
+</html>
